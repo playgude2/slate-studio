@@ -1,0 +1,26 @@
+{
+  "name": "slate-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-powered whiteboard explainer video generator — Slate",
+  "engines": {
+    "node": ">=22.0.0 <23"
+  },
+  "packageManager": "pnpm@9.15.3",
+  "scripts": {
+    "dev": "pnpm --filter @slate/web dev",
+    "build": "pnpm --filter @slate/web build",
+    "start": "pnpm --filter @slate/web start",
+    "render:sample": "pnpm --filter @slate/renderer render:sample",
+    "test": "pnpm -r test",
+    "test:engine": "pnpm --filter @slate/engine test",
+    "verify": "pnpm --filter @slate/engine verify",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "studio": "pnpm --filter @slate/renderer studio",
+    "clean": "rm -rf node_modules **/node_modules **/.next **/dist .data"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@slate/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Remotion compositions and headless render pipeline for Slate",
+  "exports": {
+    ".": "./src/index.ts",
+    "./player": "./src/player.tsx",
+    "./render": "./src/render.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "studio": "remotion studio src/entry.tsx",
+    "render:sample": "remotion render src/entry.tsx WhiteboardVideo out/sample.mp4",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.503",
+    "@remotion/google-fonts": "4.0.503",
+    "@remotion/player": "4.0.503",
+    "@remotion/renderer": "4.0.503",
+    "@slate/engine": "workspace:*",
+    "remotion": "4.0.503"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.503",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.10"
+  }
+}
