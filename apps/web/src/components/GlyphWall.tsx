@@ -1,40 +1,32 @@
-import { GLYPH_LIBRARY, ICON_VIEWBOX } from "@slate/engine";
+import { DOODLE_LIBRARY } from "@slate/engine";
 
 /**
  * The icon-library showcase.
  *
- * These are the exact glyphs the renderer draws into videos — imported from the
- * engine, not redrawn for marketing — so the wall cannot drift from what the
- * product actually produces.
+ * These are the exact files the renderer draws into videos, served from
+ * `public/icons/` — so the wall cannot drift from what the product actually
+ * produces. Plain `<img>` rather than inlined markup keeps ~330 KB of SVG out
+ * of the page bundle and lets the browser cache each file.
  */
 export function GlyphWall() {
-  // Repeat the library so the row reads as a continuous wall rather than a
-  // short list that happens to stop.
-  const glyphs = [...GLYPH_LIBRARY, ...GLYPH_LIBRARY].slice(0, 24);
-
   return (
     <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8">
-      {glyphs.map((glyph, index) => (
+      {DOODLE_LIBRARY.map((doodle) => (
         <div
-          key={`${glyph.keywords[0]}-${index}`}
-          className="flex aspect-square items-center justify-center rounded-card border border-line bg-paper p-3 shadow-card"
-          title={glyph.keywords[0]}
+          key={doodle.name}
+          className="lift flex aspect-square items-center justify-center rounded-card border border-line bg-paper p-3 shadow-card"
+          title={doodle.name}
         >
-          <svg
-            viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
-            className="h-full w-full"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/icons/${doodle.name}.svg`}
+            alt=""
             aria-hidden="true"
-          >
-            <path
-              d={glyph.path}
-              fill="none"
-              stroke="currentColor"
-              className="text-ink"
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+            width={64}
+            height={64}
+            loading="lazy"
+            className="h-full w-full object-contain"
+          />
         </div>
       ))}
     </div>

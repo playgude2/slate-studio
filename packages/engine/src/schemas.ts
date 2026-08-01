@@ -26,6 +26,12 @@ export const NodeDataSchema = z.object({
   iconPrompt: z.string().min(1),
   /** Resolved SVG path data (`d` attribute), filled in by the asset stage. */
   iconSvgPath: z.string().optional(),
+  /**
+   * Name of a full-colour doodle from `DOODLE_LIBRARY`, when one fits the
+   * concept. Preferred over `iconSvgPath` by the renderer; the line glyph stays
+   * as the fallback for concepts the doodle set does not cover.
+   */
+  iconDoodle: z.string().optional(),
   startFrame: z.number().int().nonnegative(),
   endFrame: z.number().int().positive(),
 });
@@ -47,6 +53,11 @@ export type WordTimestamp = z.infer<typeof WordTimestampSchema>;
 
 export const SceneBlueprintSchema = z.object({
   sceneId: z.number().int().positive(),
+  /**
+   * Short ALL-CAPS title drawn across the top of the scene. Defaulted rather
+   * than required so blueprints generated before this field existed still parse.
+   */
+  headline: z.string().default(""),
   audioScript: z.string().min(1),
   layoutType: LayoutTypeSchema,
   nodes: z.array(NodeDataSchema),
@@ -110,6 +121,8 @@ export interface ComputedSceneLayout {
 /** A scene layout paired with everything the renderer needs to draw it. */
 export interface ComputedScene extends ComputedSceneLayout {
   readonly layoutType: LayoutType;
+  /** Large title drawn across the top of the scene. */
+  readonly headline: string;
   readonly audioScript: string;
   readonly audioTimestamps: readonly WordTimestamp[];
   readonly durationInFrames: number;

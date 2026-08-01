@@ -2,6 +2,7 @@ import {
   TemporalSyncEngine,
   VIDEO,
   VideoBlueprintSchema,
+  assignSceneDoodles,
   type LayoutType,
   type SceneBlueprint,
   type VideoBlueprint,
@@ -85,6 +86,7 @@ function cleanTopic(prompt: string): string {
 }
 
 interface SceneTemplate {
+  readonly headline: string;
   readonly layoutType: LayoutType;
   readonly narrate: (topic: string, terms: readonly string[]) => string;
   readonly nodeCount: number;
@@ -92,6 +94,7 @@ interface SceneTemplate {
 
 const TEMPLATES: readonly SceneTemplate[] = [
   {
+    headline: "THE BIG PICTURE",
     layoutType: "HUB_AND_SPOKE",
     nodeCount: 4,
     narrate: (topic, t) =>
@@ -99,6 +102,7 @@ const TEMPLATES: readonly SceneTemplate[] = [
       `Around it you will find ${t[1]}, ${t[2]}, and ${t[3]}.`,
   },
   {
+    headline: "HOW IT FLOWS",
     layoutType: "LINEAR_TIMELINE",
     nodeCount: 4,
     narrate: (_topic, t) =>
@@ -106,6 +110,7 @@ const TEMPLATES: readonly SceneTemplate[] = [
       `Then ${t[2]} takes over, and finally ${t[3]} closes the loop.`,
   },
   {
+    headline: "WEIGHING THE OPTIONS",
     layoutType: "COMPARISON",
     nodeCount: 3,
     narrate: (_topic, t) =>
@@ -113,6 +118,7 @@ const TEMPLATES: readonly SceneTemplate[] = [
       `${titleCase(t[1]!)} trades simplicity for control. ${titleCase(t[2]!)} sits in between.`,
   },
   {
+    headline: "IT GOES AROUND",
     layoutType: "CYCLICAL_PROCESS",
     nodeCount: 4,
     narrate: (topic, t) =>
@@ -163,10 +169,12 @@ export async function generateOfflineBlueprint(
     }));
 
     const frames = assignNodeFrames(planned, audioTimestamps, sceneFrames);
+    const doodles = assignSceneDoodles(planned);
     nodeCount += planned.length;
 
     sceneBlueprints.push({
       sceneId: index + 1,
+      headline: template.headline,
       audioScript: narration,
       layoutType: template.layoutType,
       nodes: planned.map((node) => {
@@ -176,6 +184,7 @@ export async function generateOfflineBlueprint(
           label: node.label,
           iconPrompt: node.iconPrompt,
           iconSvgPath: fallbackIconPath(node.iconPrompt, node.label),
+          ...(doodles.has(node.id) ? { iconDoodle: doodles.get(node.id)! } : {}),
           startFrame: window.startFrame,
           endFrame: window.endFrame,
         };

@@ -19,6 +19,11 @@ import { z } from "zod";
 // -----------------------------------------------------------------------------
 
 export const ScriptSceneSchema = z.object({
+  headline: z
+    .string()
+    .describe(
+      "Two to five words, drawn large across the top of the scene. A statement, not a label: 'THE MIDDLEMAN PROBLEM', not 'Introduction'.",
+    ),
   narration: z
     .string()
     .describe("Spoken voice-over for this scene. One to three plain sentences."),

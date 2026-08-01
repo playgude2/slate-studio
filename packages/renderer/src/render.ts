@@ -67,6 +67,11 @@ let bundlePromise: Promise<string> | null = null;
 function getBundle(entryPoint: string): Promise<string> {
   bundlePromise ??= bundle({
     entryPoint,
+    // `staticFile("icons/...")` resolves against this directory. It must be
+    // passed explicitly: the default is `public/` beside the *caller's* cwd,
+    // which is `apps/web` when the render is triggered from the Next server —
+    // the doodle icons would silently 404 and every node would render blank.
+    publicDir: path.join(path.dirname(entryPoint), "..", "public"),
     onProgress: () => undefined,
   });
   return bundlePromise;

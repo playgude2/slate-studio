@@ -1,6 +1,7 @@
 import {
   TemporalSyncEngine,
   VIDEO,
+  assignSceneDoodles,
   VideoBlueprintSchema,
   type SceneBlueprint,
   type VideoBlueprint,
@@ -131,7 +132,7 @@ export async function generateVideoBlueprint(
   let ttsWarning: string | null = null;
 
   for (let index = 0; index < scenes.length; index++) {
-    const { narration, plan: scenePlan } = scenes[index]!;
+    const { headline, narration, plan: scenePlan } = scenes[index]!;
     report(
       "narrating",
       `Narrating scene ${index + 1} of ${scenes.length} via ${tts.name}`,
@@ -147,9 +148,13 @@ export async function generateVideoBlueprint(
     const sceneFrames = Math.max(spokenFrames, VIDEO.drawDurationFrames * 2);
 
     const frames = assignNodeFrames(scenePlan.nodes, audioTimestamps, sceneFrames);
+    // Resolved for the scene as a whole so no two nodes share artwork and none
+    // is left without any.
+    const doodles = assignSceneDoodles(scenePlan.nodes);
 
     sceneBlueprints.push({
       sceneId: index + 1,
+      headline: headline.toUpperCase(),
       audioScript: narration,
       layoutType: scenePlan.layoutType,
       nodes: scenePlan.nodes.map((node) => {
@@ -164,6 +169,7 @@ export async function generateVideoBlueprint(
           iconSvgPath:
             iconPaths.get(iconKey(index, node.id)) ??
             fallbackIconPath(node.iconPrompt, node.label),
+          ...(doodles.has(node.id) ? { iconDoodle: doodles.get(node.id)! } : {}),
           startFrame: window.startFrame,
           endFrame: window.endFrame,
         };
@@ -222,6 +228,7 @@ export async function generateVideoBlueprint(
 // -----------------------------------------------------------------------------
 
 interface ReconciledScene {
+  readonly headline: string;
   readonly narration: string;
   readonly plan: PlannedScene;
 }
@@ -242,12 +249,17 @@ function reconcileScenes(
     const plan = planned[index];
     if (plan && plan.nodes.length > 0) {
       return {
+        headline: scene.headline,
         narration: scene.narration,
         // Five nodes is the legibility ceiling the prompt asks for; enforce it.
         plan: { ...plan, nodes: dedupeNodes(plan.nodes).slice(0, 5) },
       };
     }
-    return { narration: scene.narration, plan: placeholderScene(scene.narration) };
+    return {
+      headline: scene.headline,
+      narration: scene.narration,
+      plan: placeholderScene(scene.narration),
+    };
   });
 }
 

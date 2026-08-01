@@ -6,10 +6,10 @@ import { useState } from "react";
 import { Badge, Button } from "./ui";
 
 const EXAMPLES = [
-  "How does a CDN cache static assets at the edge?",
-  "Explain the difference between TCP and UDP",
-  "How does OAuth 2.0 authorization code flow work?",
-  "Compare monolith, modular monolith and microservices",
+  "How does the internet deliver a web page to your phone?",
+  "Why do we have seasons?",
+  "How does compound interest grow your savings?",
+  "How does a vaccine teach your immune system?",
 ] as const;
 
 export function PromptForm({ llmEnabled }: { readonly llmEnabled: boolean }) {

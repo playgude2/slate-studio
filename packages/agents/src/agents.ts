@@ -38,6 +38,9 @@ Rules:
   scene lands the payoff.
 - Every scene must be visualisable as 2-5 labelled boxes with lines between them.
   If a scene cannot be drawn that way, rewrite it until it can.
+- Every scene needs a headline: 2-5 words, written as a claim the viewer should
+  remember. It is set in large hand-drawn capitals across the top of the frame,
+  so anything longer than five words will not fit.
 - The visualIntent field describes the diagram structurally, not artistically.
   Good: "four sequential stages, each feeding the next".
   Bad: "a beautiful flowing illustration of progress".`;

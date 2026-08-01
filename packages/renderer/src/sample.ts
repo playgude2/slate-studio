@@ -9,6 +9,9 @@ import {
 /**
  * A static blueprint so `pnpm studio` opens on something real, and so the
  * renderer can be exercised without running the agent pipeline.
+ *
+ * The topic is deliberately universal — how a message crosses the internet —
+ * so the sample reads as a product demo rather than as a test fixture.
  */
 
 /** Even word timings — good enough for a fixture, unlike a real TTS track. */
@@ -25,9 +28,10 @@ function track(sentence: string, framesPerWord = 11): WordTimestamp[] {
 
 function scene(
   sceneId: number,
+  headline: string,
   layoutType: SceneBlueprint["layoutType"],
   narration: string,
-  nodes: ReadonlyArray<{ id: string; label: string; icon: string; cueIndex: number }>,
+  nodes: ReadonlyArray<{ id: string; label: string; doodle: string; cueIndex: number }>,
   connections: SceneBlueprint["connections"],
 ): SceneBlueprint {
   const audioTimestamps = track(narration);
@@ -35,17 +39,15 @@ function scene(
 
   return {
     sceneId,
+    headline,
     audioScript: narration,
     layoutType,
     nodes: nodes.map((node) => ({
       id: node.id,
       label: node.label,
-      iconPrompt: node.label,
-      iconSvgPath: node.icon,
-      startFrame: Math.max(
-        0,
-        (audioTimestamps[node.cueIndex]?.startFrame ?? 0) - 5,
-      ),
+      iconPrompt: node.doodle,
+      iconDoodle: node.doodle,
+      startFrame: Math.max(0, (audioTimestamps[node.cueIndex]?.startFrame ?? 0) - 5),
       endFrame: end,
     })),
     connections,
@@ -53,17 +55,9 @@ function scene(
   };
 }
 
-const LOCK =
-  "M 30 45 H 70 V 85 H 30 Z M 40 45 Q 40 20 50 20 Q 60 20 60 45 M 50 60 V 72";
-const CLOUD = "M 30 65 a 14 14 0 0 1 2 -28 a 20 20 0 0 1 37 6 a 12 12 0 0 1 -3 22 Z";
-const CLOCK = "M 15 50 a 35 35 0 1 0 70 0 a 35 35 0 1 0 -70 0 M 50 30 V 52 L 66 62";
-const DB =
-  "M 25 25 a 25 10 0 1 0 50 0 a 25 10 0 1 0 -50 0 M 25 25 V 75 a 25 10 0 0 0 50 0 V 25 M 25 50 a 25 10 0 0 0 50 0";
-const BOLT = "M 56 12 L 32 54 H 48 L 42 88 L 68 44 H 52 Z";
-
 export const SAMPLE_BLUEPRINT: VideoBlueprint = VideoBlueprintSchema.parse({
   videoId: "sample",
-  title: "How A CDN Works",
+  title: "How The Internet Works",
   fps: VIDEO.fps,
   width: VIDEO.width,
   height: VIDEO.height,
@@ -71,32 +65,34 @@ export const SAMPLE_BLUEPRINT: VideoBlueprint = VideoBlueprintSchema.parse({
   scenes: [
     scene(
       1,
-      "HUB_AND_SPOKE",
-      "At the centre sits the edge cache, and every request touches it first before reaching the origin database or the security layer.",
+      "EVERY CLICK IS A JOURNEY",
+      "LINEAR_TIMELINE",
+      "You click a link and a request leaves your laptop, races across the network, and reaches a server on the other side of the world.",
       [
-        { id: "cache", label: "Edge Cache", icon: CLOUD, cueIndex: 4 },
-        { id: "origin", label: "Origin", icon: DB, cueIndex: 14 },
-        { id: "auth", label: "Security", icon: LOCK, cueIndex: 17 },
-        { id: "speed", label: "Latency", icon: CLOCK, cueIndex: 9 },
+        { id: "req", label: "Request", doodle: "document", cueIndex: 6 },
+        { id: "net", label: "Network", doodle: "network", cueIndex: 12 },
+        { id: "srv", label: "Server", doodle: "server", cueIndex: 16 },
       ],
       [
-        { fromId: "cache", toId: "origin", label: "miss" },
-        { fromId: "cache", toId: "auth" },
-        { fromId: "cache", toId: "speed" },
+        { fromId: "req", toId: "net" },
+        { fromId: "net", toId: "srv", label: "routed" },
       ],
     ),
     scene(
       2,
-      "LINEAR_TIMELINE",
-      "A cache hit returns instantly, a miss travels to the origin, and the response is stored on the way back.",
+      "SAFE, FAST, EVERYWHERE",
+      "HUB_AND_SPOKE",
+      "The reply comes back encrypted so nobody can read it, cached nearby so it arrives quickly, and it works the same way anywhere on earth.",
       [
-        { id: "hit", label: "Hit", icon: BOLT, cueIndex: 2 },
-        { id: "miss", label: "Miss", icon: CLOCK, cueIndex: 6 },
-        { id: "store", label: "Store", icon: DB, cueIndex: 15 },
+        { id: "globe", label: "Anywhere", doodle: "globe", cueIndex: 2 },
+        { id: "lock", label: "Encrypted", doodle: "lock", cueIndex: 5 },
+        { id: "cache", label: "Cached", doodle: "database", cueIndex: 12 },
+        { id: "fast", label: "Fast", doodle: "clock", cueIndex: 16 },
       ],
       [
-        { fromId: "hit", toId: "miss" },
-        { fromId: "miss", toId: "store" },
+        { fromId: "globe", toId: "lock" },
+        { fromId: "globe", toId: "cache" },
+        { fromId: "globe", toId: "fast" },
       ],
     ),
   ],

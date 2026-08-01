@@ -79,7 +79,7 @@ export function Connection({ connection, startFrame, frame }: ConnectionProps) {
     const length = Math.hypot(dx, dy) || 1;
     const ux = dx / length;
     const uy = dy / length;
-    const size = 20;
+    const size = 30;
     const spread = 0.42;
 
     const leftX = quad.x2 - size * (ux * Math.cos(spread) - uy * Math.sin(spread));
@@ -93,21 +93,25 @@ export function Connection({ connection, startFrame, frame }: ConnectionProps) {
 
   const labelWidth = (connection.label?.length ?? 0) * 12 + 24;
 
+  // Heavier and darker than a UI rule: on a 1920px canvas a 3px grey line
+  // disappears, and the reference style draws these as confident marker strokes.
+  const STROKE = BORDERS.heavy * 2.5;
+
   return (
     <g>
       <HandDrawnPath
         d={connection.pathD}
         progress={progress}
-        strokeWidth={BORDERS.heavy}
-        stroke={PALETTE.inkMuted}
+        strokeWidth={STROKE}
+        stroke={PALETTE.ink}
       />
 
       {arrowhead && tipProgress > 0 ? (
         <path
           d={arrowhead}
           fill="none"
-          stroke={PALETTE.inkMuted}
-          strokeWidth={BORDERS.heavy}
+          stroke={PALETTE.ink}
+          strokeWidth={STROKE}
           strokeLinecap="round"
           strokeLinejoin="round"
           opacity={tipProgress}

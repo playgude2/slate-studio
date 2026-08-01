@@ -32,7 +32,7 @@ const FEATURES = [
   },
   {
     title: "A drawn icon library",
-    body: "Icons are emitted as geometry and compiled to SVG paths, so every one of them can be stroked on by hand.",
+    body: "A curated hand-drawn set is matched to your script one scene at a time, so no two ideas on screen ever wear the same picture.",
   },
   {
     title: "Deterministic layout",
@@ -53,9 +53,9 @@ const FEATURES = [
 ] as const;
 
 const EXAMPLE_CHIPS = [
-  "How does a CDN work?",
-  "Why is the sky blue?",
-  "Explain OAuth",
+  "How does the internet work?",
+  "Why do we have seasons?",
+  "How does a vaccine work?",
 ] as const;
 
 export default async function LandingPage() {
@@ -172,9 +172,9 @@ export default async function LandingPage() {
       <section className="mx-auto max-w-6xl px-5 py-12">
         <GlyphWall />
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-ink-muted">
-          Every icon comes from Slate&rsquo;s own glyph library — one style,
-          compiled to stroke-animatable paths, and extended by the design agent
-          whenever a concept needs something new.
+          Every icon comes from Slate&rsquo;s own drawn library — one consistent
+          hand, matched to the concepts in your script and revealed on the canvas
+          as each one is spoken.
         </p>
       </section>
 

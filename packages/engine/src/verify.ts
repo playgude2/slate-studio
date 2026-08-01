@@ -36,6 +36,7 @@ export class SystemTestRunner {
     await run("SpatialLayoutEngine positions COMPARISON topologies", () => {
       const blueprint: SceneBlueprint = {
         sceneId: 1,
+        headline: "",
         audioScript: "Testing structures.",
         layoutType: "COMPARISON",
         nodes: [
@@ -56,6 +57,7 @@ export class SystemTestRunner {
     await run("SpatialLayoutEngine computes HUB_AND_SPOKE geometry precisely", () => {
       const blueprint: SceneBlueprint = {
         sceneId: 2,
+        headline: "",
         audioScript: "Hub processing.",
         layoutType: "HUB_AND_SPOKE",
         nodes: [

@@ -1,4 +1,9 @@
-import { SpatialLayoutEngine, TemporalSyncEngine, VideoBlueprintSchema } from "@slate/engine";
+import {
+  SpatialLayoutEngine,
+  TemporalSyncEngine,
+  VideoBlueprintSchema,
+  assignSceneDoodles,
+} from "@slate/engine";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -444,5 +449,51 @@ describe("withOfflineFallback", () => {
     const result = await withOfflineFallback(healthy).synthesize("hi");
     expect(result.provider).toBe("elevenlabs");
     expect(result.warning).toBeUndefined();
+  });
+});
+
+// =============================================================================
+// Doodle assignment
+// =============================================================================
+
+describe("assignSceneDoodles", () => {
+  it("never gives two nodes in a scene the same artwork", () => {
+    // All five read as "data"; naive per-node matching returned five documents.
+    const nodes = ["packet", "payload", "chunk", "segment", "frame"].map((w, i) => ({
+      id: `n${i}`,
+      iconPrompt: `${w} of data`,
+      label: w,
+    }));
+
+    const assigned = assignSceneDoodles(nodes);
+    expect(assigned.size).toBe(5);
+    expect(new Set(assigned.values()).size).toBe(5);
+  });
+
+  it("leaves no node without artwork, so a scene never mixes styles", () => {
+    const nodes = ["zblorg", "quixotic", "flumox"].map((w, i) => ({
+      id: `n${i}`,
+      iconPrompt: w,
+      label: w,
+    }));
+
+    const assigned = assignSceneDoodles(nodes);
+    for (const node of nodes) {
+      expect(assigned.get(node.id)).toBeTruthy();
+    }
+  });
+
+  it("still honours a confident keyword match", () => {
+    const assigned = assignSceneDoodles([
+      { id: "a", iconPrompt: "padlock", label: "Encrypted" },
+      { id: "b", iconPrompt: "stopwatch", label: "Latency" },
+    ]);
+    expect(assigned.get("a")).toBe("lock");
+    expect(assigned.get("b")).toBe("clock");
+  });
+
+  it("is deterministic", () => {
+    const nodes = [{ id: "x", iconPrompt: "unmappable", label: "Thing" }];
+    expect(assignSceneDoodles(nodes)).toEqual(assignSceneDoodles(nodes));
   });
 });

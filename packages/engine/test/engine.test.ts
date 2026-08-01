@@ -18,6 +18,7 @@ const HD: Dimensions = { width: 1920, height: 1080 };
 function scene(overrides: Partial<SceneBlueprint> = {}): SceneBlueprint {
   return {
     sceneId: 1,
+    headline: "",
     audioScript: "Testing structures.",
     layoutType: "COMPARISON",
     nodes: [],

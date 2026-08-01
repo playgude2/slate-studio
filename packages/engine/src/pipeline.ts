@@ -76,6 +76,7 @@ export function assembleScenes(
     return {
       ...layout,
       layoutType: blueprint.layoutType,
+      headline: blueprint.headline,
       audioScript: blueprint.audioScript,
       audioTimestamps,
       durationInFrames,
