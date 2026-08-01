@@ -107,6 +107,18 @@ export type PrimitiveKind = z.infer<typeof PrimitiveKindSchema>;
  * ourselves in `icons.ts`. A malformed primitive degrades to a dropped shape
  * instead of a broken glyph.
  */
+export const IconFillSchema = z.enum([
+  "none",
+  "blue",
+  "yellow",
+  "green",
+  "violet",
+  "red",
+  "paper",
+  "ink",
+]);
+export type IconFill = z.infer<typeof IconFillSchema>;
+
 export const IconPrimitiveSchema = z.object({
   kind: PrimitiveKindSchema,
   points: z
@@ -114,6 +126,13 @@ export const IconPrimitiveSchema = z.object({
     .describe(
       "Numbers in a 0-100 box. circle:[cx,cy,r] rect:[x,y,w,h] line:[x1,y1,x2,y2] polyline:[x1,y1,x2,y2,...] arc:[x1,y1,x2,y2,bow] where bow is how far the curve bulges.",
     ),
+  /**
+   * Structured Outputs has no optional fields, so "none" is the explicit
+   * no-fill value rather than an absent key.
+   */
+  fill: IconFillSchema.describe(
+    "Flat colour filling this shape, or 'none' for an unfilled outline. Every shape is outlined in black regardless.",
+  ),
 });
 export type IconPrimitive = z.infer<typeof IconPrimitiveSchema>;
 

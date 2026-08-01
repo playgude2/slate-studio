@@ -1,3 +1,4 @@
+import { SAFE_AREA } from "./constants";
 import {
   SceneBlueprintSchema,
   type ComputedLayoutConnection,
@@ -23,6 +24,16 @@ export interface LayoutOptions {
   readonly fitNodes?: boolean;
   /** Minimum gutter between two adjacent node boxes, in px. */
   readonly minGutter?: number;
+  /**
+   * Vertical space to keep clear at the top and bottom of the canvas.
+   *
+   * The layout is solved inside the remaining band and then shifted down, so
+   * nothing lands under the scene headline or behind the caption bar. Defaults
+   * to zero, which is what keeps `compute()` byte-identical to its original
+   * contract.
+   */
+  readonly insetTop?: number;
+  readonly insetBottom?: number;
 }
 
 /**
@@ -49,20 +60,30 @@ export class SpatialLayoutEngine {
     SceneBlueprintSchema.parse(blueprint); // Strict runtime safety barrier
 
     const { nodes, layoutType, connections, sceneId } = blueprint;
+
+    const insetTop = options.insetTop ?? 0;
+    const insetBottom = options.insetBottom ?? 0;
+    // Everything below is solved in this reduced box, then translated down by
+    // `insetTop` once sizing is settled.
+    const area: Dimensions = {
+      width: canvas.width,
+      height: Math.max(1, canvas.height - insetTop - insetBottom),
+    };
+
     let computedNodes: ComputedLayoutNode[] = [];
 
     switch (layoutType) {
       case "COMPARISON":
-        computedNodes = this.layoutComparison(nodes, canvas);
+        computedNodes = this.layoutComparison(nodes, area);
         break;
       case "HUB_AND_SPOKE":
-        computedNodes = this.layoutHubAndSpoke(nodes, canvas);
+        computedNodes = this.layoutHubAndSpoke(nodes, area);
         break;
       case "LINEAR_TIMELINE":
-        computedNodes = this.layoutLinearTimeline(nodes, canvas);
+        computedNodes = this.layoutLinearTimeline(nodes, area);
         break;
       case "CYCLICAL_PROCESS":
-        computedNodes = this.layoutCyclicalProcess(nodes, canvas);
+        computedNodes = this.layoutCyclicalProcess(nodes, area);
         break;
       default: {
         const exhaustive: never = layoutType;
@@ -73,9 +94,18 @@ export class SpatialLayoutEngine {
     if (options.fitNodes) {
       computedNodes = this.fitNodeDimensions(
         computedNodes,
-        canvas,
+        area,
         options.minGutter ?? this.DEFAULT_MIN_GUTTER,
       );
+    }
+
+    // Translate into canvas space. Done after fitting so the edge-containment
+    // check above measures against the band the nodes actually occupy.
+    if (insetTop !== 0) {
+      computedNodes = computedNodes.map((node) => ({
+        ...node,
+        coords: { x: node.coords.x, y: node.coords.y + insetTop },
+      }));
     }
 
     const nodeMap = new Map<string, ComputedLayoutNode>(
@@ -90,12 +120,19 @@ export class SpatialLayoutEngine {
     });
   }
 
-  /** `compute` with collision-free node sizing enabled. Used by the renderer. */
+  /**
+   * `compute` with collision-free sizing and the headline/caption bands
+   * reserved. This is what the renderer and the dashboard both use.
+   */
   public static computeAdaptive(
     blueprint: SceneBlueprint,
     canvas: Dimensions,
   ): ComputedSceneLayout {
-    return this.compute(blueprint, canvas, { fitNodes: true });
+    return this.compute(blueprint, canvas, {
+      fitNodes: true,
+      insetTop: canvas.height * SAFE_AREA.top,
+      insetBottom: canvas.height * SAFE_AREA.bottom,
+    });
   }
 
   private static layoutComparison(
@@ -119,7 +156,12 @@ export class SpatialLayoutEngine {
     const [hub, ...spokes] = nodes as [NodeData, ...NodeData[]];
 
     const center: Coordinates = { x: canvas.width * 0.5, y: canvas.height * 0.5 };
-    const radius = Math.min(canvas.width, canvas.height) * 0.32;
+    // Elliptical rather than the circular `min(w, h) * 0.32`. Once the headline
+    // and caption bands are reserved the usable area is far wider than it is
+    // tall, and a circle inscribed in the short side bunches every spoke into
+    // the middle third while the sides sit empty.
+    const radiusX = canvas.width * 0.3;
+    const radiusY = canvas.height * 0.34;
 
     const result: ComputedLayoutNode[] = [
       { ...hub, coords: center, dimensions: this.DEFAULT_NODE_DIMENSIONS },
@@ -129,8 +171,8 @@ export class SpatialLayoutEngine {
       // Start at 12 o'clock so the first spoke reads as "primary" rather than
       // sitting due-east, which looks accidental on a 16:9 canvas.
       const angle = (index * 2 * Math.PI) / spokes.length - Math.PI / 2;
-      const x = center.x + radius * Math.cos(angle);
-      const y = center.y + radius * Math.sin(angle);
+      const x = center.x + radiusX * Math.cos(angle);
+      const y = center.y + radiusY * Math.sin(angle);
       result.push({ ...spoke, coords: { x, y }, dimensions: this.DEFAULT_NODE_DIMENSIONS });
     });
 
@@ -164,12 +206,14 @@ export class SpatialLayoutEngine {
     canvas: Dimensions,
   ): ComputedLayoutNode[] {
     const center: Coordinates = { x: canvas.width * 0.5, y: canvas.height * 0.5 };
-    const radius = Math.min(canvas.width, canvas.height) * 0.35;
+    // Elliptical for the same reason as hub-and-spoke — see above.
+    const radiusX = canvas.width * 0.32;
+    const radiusY = canvas.height * 0.36;
 
     return nodes.map((node, index) => {
       const angle = (index * 2 * Math.PI) / nodes.length - Math.PI / 2;
-      const x = center.x + radius * Math.cos(angle);
-      const y = center.y + radius * Math.sin(angle);
+      const x = center.x + radiusX * Math.cos(angle);
+      const y = center.y + radiusY * Math.sin(angle);
       return { ...node, coords: { x, y }, dimensions: this.DEFAULT_NODE_DIMENSIONS };
     });
   }

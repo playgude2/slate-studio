@@ -19,6 +19,21 @@ export type LayoutType = z.infer<typeof LayoutTypeSchema>;
 
 export const LAYOUT_TYPES = LayoutTypeSchema.options;
 
+/**
+ * One filled shape of a generated icon.
+ *
+ * The library doodles are whole SVG files; art the Asset Designer draws is a
+ * short list of these instead, so it can be rendered in the same filled,
+ * black-outlined style rather than as thin monochrome strokes.
+ */
+export const IconShapeSchema = z.object({
+  /** SVG path `d`, authored in a 0-100 box. */
+  d: z.string(),
+  /** Resolved fill colour, or "none" for an unfilled stroke. */
+  fill: z.string(),
+});
+export type IconShape = z.infer<typeof IconShapeSchema>;
+
 export const NodeDataSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -28,10 +43,16 @@ export const NodeDataSchema = z.object({
   iconSvgPath: z.string().optional(),
   /**
    * Name of a full-colour doodle from `DOODLE_LIBRARY`, when one fits the
-   * concept. Preferred over `iconSvgPath` by the renderer; the line glyph stays
-   * as the fallback for concepts the doodle set does not cover.
+   * concept. This is the first choice — the artwork is hand-drawn.
    */
   iconDoodle: z.string().optional(),
+  /**
+   * Colour art the Asset Designer drew for this specific concept, used when the
+   * library has nothing that fits. Second choice, and the reason a node about
+   * "a smartphone" gets a phone rather than whichever spare library icon a hash
+   * happened to land on.
+   */
+  iconArt: z.array(IconShapeSchema).optional(),
   startFrame: z.number().int().nonnegative(),
   endFrame: z.number().int().positive(),
 });

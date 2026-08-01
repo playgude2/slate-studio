@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ProductionVideoPipeline,
+  SAFE_AREA,
   SpatialLayoutEngine,
   TemporalSyncEngine,
   assembleScenes,
@@ -69,11 +70,14 @@ describe("SpatialLayoutEngine", () => {
     expect(hubNode).toBeDefined();
     expect(hubNode!.coords).toEqual({ x: 1000, y: 1000 });
 
-    // Spokes sit on a circle of radius min(w,h) * 0.32 around the hub.
-    const radius = 2000 * 0.32;
+    // Spokes sit on an ellipse around the hub, sized to the canvas so a wide
+    // frame spreads them out instead of bunching them in the middle third.
+    const rx = 2000 * 0.3;
+    const ry = 2000 * 0.34;
     for (const spoke of out.nodes.filter((n) => n.id !== "hub")) {
-      const distance = Math.hypot(spoke.coords.x - 1000, spoke.coords.y - 1000);
-      expect(distance).toBeCloseTo(radius, 6);
+      const nx = (spoke.coords.x - 1000) / rx;
+      const ny = (spoke.coords.y - 1000) / ry;
+      expect(Math.hypot(nx, ny)).toBeCloseTo(1, 6);
     }
 
     expect(out.connections).toHaveLength(1);
@@ -127,9 +131,11 @@ describe("SpatialLayoutEngine", () => {
     const out = SpatialLayoutEngine.compute(blueprint, { width: 1000, height: 1000 });
 
     expect(out.nodes[0]!.coords.x).toBeCloseTo(500, 6);
-    expect(out.nodes[0]!.coords.y).toBeCloseTo(500 - 350, 6);
+    expect(out.nodes[0]!.coords.y).toBeCloseTo(500 - 1000 * 0.36, 6);
     for (const node of out.nodes) {
-      expect(Math.hypot(node.coords.x - 500, node.coords.y - 500)).toBeCloseTo(350, 6);
+      const nx = (node.coords.x - 500) / (1000 * 0.32);
+      const ny = (node.coords.y - 500) / (1000 * 0.36);
+      expect(Math.hypot(nx, ny)).toBeCloseTo(1, 6);
     }
   });
 
@@ -188,7 +194,7 @@ describe("SpatialLayoutEngine", () => {
     }
   });
 
-  it("leaves coordinates untouched when fitting is enabled", () => {
+  it("leaves coordinates untouched when only fitting is enabled", () => {
     const blueprint = scene({
       layoutType: "COMPARISON",
       nodes: Array.from({ length: 5 }, (_, i) => ({
@@ -201,9 +207,34 @@ describe("SpatialLayoutEngine", () => {
     });
 
     const plain = SpatialLayoutEngine.compute(blueprint, HD);
-    const fitted = SpatialLayoutEngine.computeAdaptive(blueprint, HD);
+    const fitted = SpatialLayoutEngine.compute(blueprint, HD, { fitNodes: true });
 
+    // Shrinking boxes must never move their centres.
     expect(fitted.nodes.map((n) => n.coords)).toEqual(plain.nodes.map((n) => n.coords));
+  });
+
+  it("keeps every node clear of the headline and caption bands", () => {
+    // Regression: a 5-node hub-and-spoke drew its top node straight through the
+    // scene headline, because the layout knew nothing about the HTML overlays.
+    const blueprint = scene({
+      layoutType: "HUB_AND_SPOKE",
+      nodes: Array.from({ length: 5 }, (_, i) => ({
+        id: `n${i}`,
+        label: `N${i}`,
+        iconPrompt: `n${i}`,
+        startFrame: 0,
+        endFrame: 30,
+      })),
+    });
+
+    const out = SpatialLayoutEngine.computeAdaptive(blueprint, HD);
+    const top = HD.height * SAFE_AREA.top;
+    const bottom = HD.height * (1 - SAFE_AREA.bottom);
+
+    for (const node of out.nodes) {
+      expect(node.coords.y - node.dimensions.height / 2).toBeGreaterThanOrEqual(top - 1);
+      expect(node.coords.y + node.dimensions.height / 2).toBeLessThanOrEqual(bottom + 1);
+    }
   });
 });
 

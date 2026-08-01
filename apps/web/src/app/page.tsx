@@ -208,15 +208,21 @@ export default async function LandingPage() {
             A poster is not optional here: without one the element paints solid
             black until the user presses play, which reads as a broken embed on
             an otherwise off-white page.
+
+            The filename carries the demo's subject rather than being a bare
+            `demo.mp4`. Re-rendering the demo changes the bytes but not the URL,
+            and a browser that cached the previous cut keeps serving it —
+            which looks exactly like a video that lost its audio. Naming the
+            file after its content means a new demo is a new URL.
           */}
           <video
             className="aspect-video w-full bg-canvas"
             controls
             preload="metadata"
             playsInline
-            poster="/demo-poster.jpg"
+            poster="/demo-google-search.jpg"
           >
-            <source src="/demo.mp4" type="video/mp4" />
+            <source src="/demo-google-search.mp4" type="video/mp4" />
             Your browser cannot play embedded video.
           </video>
         </Panel>

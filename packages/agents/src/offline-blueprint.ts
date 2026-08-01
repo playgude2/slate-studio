@@ -169,7 +169,9 @@ export async function generateOfflineBlueprint(
     }));
 
     const frames = assignNodeFrames(planned, audioTimestamps, sceneFrames);
-    const doodles = assignSceneDoodles(planned);
+    // No Asset Designer on this path, so every gap has to be filled from the
+    // library — a hash-picked icon beats no icon at all.
+    const doodles = assignSceneDoodles(planned, { fillGaps: true });
     nodeCount += planned.length;
 
     sceneBlueprints.push({

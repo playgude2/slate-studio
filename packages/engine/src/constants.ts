@@ -94,6 +94,19 @@ export const VIDEO = {
   outroFrames: 24,
 } as const;
 
+/**
+ * Vertical bands the diagram must stay out of, as a fraction of canvas height.
+ *
+ * The scene headline is drawn large across the top and the caption bar sits at
+ * the bottom; both are HTML layers the layout engine knows nothing about. Laying
+ * out against the full canvas puts the top of a hub-and-spoke straight through
+ * the headline.
+ */
+export const SAFE_AREA = {
+  top: 0.2,
+  bottom: 0.17,
+} as const;
+
 export const CANVAS_DIMENSIONS = {
   width: VIDEO.width,
   height: VIDEO.height,

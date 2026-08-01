@@ -9,7 +9,7 @@ import {
 
 import { runAssetDesigner, runScriptwriter, runVisualMapper } from "./agents";
 import { loadConfig, type SlateConfig } from "./config";
-import { resolveIconPaths, fallbackIconPath } from "./icons";
+import { resolveIconArt, resolveIconPaths, fallbackIconPath } from "./icons";
 import { AgentClient, sumUsage, type AgentUsage } from "./llm";
 import type { PlannedScene, Script } from "./schemas";
 import { assignNodeFrames, wordsToTimestamps } from "./timing";
@@ -118,6 +118,9 @@ export async function generateVideoBlueprint(
   const icons = await runAssetDesigner(client, iconRequests);
   usages.push(icons.usage);
   const iconPaths = resolveIconPaths(iconRequests, icons.data.icons);
+  // Filled colour art, drawn per concept. This is what covers everything the
+  // hand-drawn library does not have a picture for.
+  const iconArt = resolveIconArt(icons.data.icons);
 
   // --- Narration + word alignment ------------------------------------------
   const tts = options.tts ?? withOfflineFallback(createTtsProvider(config));
@@ -148,8 +151,9 @@ export async function generateVideoBlueprint(
     const sceneFrames = Math.max(spokenFrames, VIDEO.drawDurationFrames * 2);
 
     const frames = assignNodeFrames(scenePlan.nodes, audioTimestamps, sceneFrames);
-    // Resolved for the scene as a whole so no two nodes share artwork and none
-    // is left without any.
+    // Library icons are claimed only on a confident match. Gaps are deliberately
+    // left for the Asset Designer: a hash-picked spare icon would silently
+    // override art drawn for this exact concept.
     const doodles = assignSceneDoodles(scenePlan.nodes);
 
     sceneBlueprints.push({
@@ -170,6 +174,9 @@ export async function generateVideoBlueprint(
             iconPaths.get(iconKey(index, node.id)) ??
             fallbackIconPath(node.iconPrompt, node.label),
           ...(doodles.has(node.id) ? { iconDoodle: doodles.get(node.id)! } : {}),
+          ...(iconArt.has(iconKey(index, node.id))
+            ? { iconArt: iconArt.get(iconKey(index, node.id))! }
+            : {}),
           startFrame: window.startFrame,
           endFrame: window.endFrame,
         };

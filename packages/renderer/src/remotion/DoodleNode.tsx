@@ -1,6 +1,6 @@
 import {
+  BORDERS,
   PALETTE,
-  TYPOGRAPHY,
   VIDEO,
   type ComputedLayoutNode,
 } from "@slate/engine";
@@ -13,20 +13,26 @@ export interface DoodleNodeProps {
   readonly frame: number;
 }
 
+/** True when this node has colour artwork from either source. */
+export function hasColourArt(node: ComputedLayoutNode): boolean {
+  return Boolean(node.iconDoodle) || Boolean(node.iconArt?.length);
+}
+
 /**
- * A full-colour doodle with an ALL-CAPS label beneath it.
+ * A colour icon with an ALL-CAPS label beneath it.
  *
- * Rendered as HTML rather than inside the SVG layer: the artwork is a static
- * file, and an `<Img>` lets Remotion track its load so no frame is captured
- * before the icon exists.
+ * Two sources render identically here: a hand-drawn file from the library, or
+ * filled shapes the Asset Designer drew for a concept the library does not
+ * cover. Keeping both on one component is what stops a scene from mixing
+ * illustration styles — the only difference is where the picture came from.
  *
- * Colour illustrations cannot be stroke-animated the way the line glyphs are —
- * there is no single path to dash. Instead the icon is revealed by a wipe:
- * `clip-path` sweeps upward, which reads as the same "being drawn" gesture.
+ * Colour art cannot be stroke-animated the way the line glyphs are (there is no
+ * single path to dash), so it is revealed by a `clip-path` wipe sweeping
+ * upward, which reads as the same "being drawn" gesture.
  */
 export function DoodleNode({ node, frame }: DoodleNodeProps) {
   const local = frame - node.startFrame;
-  if (local < 0 || !node.iconDoodle) return null;
+  if (local < 0 || !hasColourArt(node)) return null;
 
   const draw = VIDEO.drawDurationFrames;
   const size = node.dimensions.width;
@@ -63,15 +69,34 @@ export function DoodleNode({ node, frame }: DoodleNodeProps) {
         gap: labelSize * 0.35,
       }}
     >
-      <Img
-        src={staticFile(`icons/${node.iconDoodle}.svg`)}
-        style={{
-          width: size,
-          height: size,
-          // Wipes bottom-to-top as if the pen were filling it in.
-          clipPath: `inset(${100 - wipe}% 0 0 0)`,
-        }}
-      />
+      <div style={{ width: size, height: size, clipPath: `inset(${100 - wipe}% 0 0 0)` }}>
+        {node.iconDoodle ? (
+          <Img
+            src={staticFile(`icons/${node.iconDoodle}.svg`)}
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : (
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            {/*
+              Painted in author order so the agent can lay a big body down first
+              and stack details on top. Every shape is outlined in black on top
+              of its fill, which is what makes generated art sit beside the
+              hand-drawn set without looking foreign.
+            */}
+            {node.iconArt!.map((shape, i) => (
+              <path
+                key={i}
+                d={shape.d}
+                fill={shape.fill}
+                stroke={PALETTE.ink}
+                strokeWidth={BORDERS.heavy}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ))}
+          </svg>
+        )}
+      </div>
 
       <span
         style={{
@@ -91,16 +116,3 @@ export function DoodleNode({ node, frame }: DoodleNodeProps) {
     </div>
   );
 }
-
-/** Shared text style for the big scene headline. */
-export const HEADLINE_STYLE = {
-  fontFamily: DISPLAY_FONT,
-  letterSpacing: "0.01em",
-  textTransform: "uppercase",
-  color: PALETTE.ink,
-  textAlign: "center",
-  lineHeight: 1.05,
-  fontVariantLigatures: "none",
-} as const satisfies React.CSSProperties;
-
-export { TYPOGRAPHY };

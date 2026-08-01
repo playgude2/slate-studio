@@ -42,7 +42,7 @@ export const DOODLE_LIBRARY: readonly Doodle[] = [
   },
   {
     name: "server",
-    keywords: ["phone", "laptop", "device", "desktop", "hardware", "box", "tower", "server", "computer", "machine", "host", "backend", "datacenter", "rack", "node", "cloud", "origin"],
+    keywords: ["server", "computer", "machine", "host", "backend", "datacenter", "rack", "node", "cloud", "origin"],
   },
   {
     name: "shield",
@@ -150,8 +150,21 @@ function stableHash(input: string): number {
  * still unmatched takes an unused doodle chosen by a stable hash of its id — so
  * every node gets distinct artwork and the result is deterministic.
  */
+export interface DoodleAssignmentOptions {
+  /**
+   * Give every remaining node a library icon chosen by hash.
+   *
+   * On for the offline path, where nothing else can draw and a hash-picked icon
+   * beats no icon. **Off** whenever the Asset Designer is available: filling the
+   * gaps here would discard art the agent drew specifically for the concept,
+   * which is how a node labelled "Your Phone" ends up showing a book.
+   */
+  readonly fillGaps?: boolean;
+}
+
 export function assignSceneDoodles(
   nodes: ReadonlyArray<{ id: string; iconPrompt: string; label: string }>,
+  options: DoodleAssignmentOptions = {},
 ): Map<string, string> {
   const ranked = nodes
     .map((node) => ({ node, scores: scoreDoodles(node.iconPrompt, node.label) }))
@@ -169,15 +182,18 @@ export function assignSceneDoodles(
     }
   }
 
-  // Pass 2 — everything else gets distinct art rather than no art.
-  for (const { node } of ranked) {
-    if (assigned.has(node.id)) continue;
-    const pool = DOODLE_LIBRARY.filter((d) => !taken.has(d.name));
-    // If a scene somehow has more nodes than the library, reuse is unavoidable.
-    const candidates = pool.length > 0 ? pool : DOODLE_LIBRARY;
-    const chosen = candidates[stableHash(node.id + node.iconPrompt) % candidates.length]!;
-    assigned.set(node.id, chosen.name);
-    taken.add(chosen.name);
+  // Pass 2 — only when nothing else can draw. See `fillGaps`.
+  if (options.fillGaps) {
+    for (const { node } of ranked) {
+      if (assigned.has(node.id)) continue;
+      const pool = DOODLE_LIBRARY.filter((d) => !taken.has(d.name));
+      // If a scene somehow has more nodes than the library, reuse is unavoidable.
+      const candidates = pool.length > 0 ? pool : DOODLE_LIBRARY;
+      const chosen =
+        candidates[stableHash(node.id + node.iconPrompt) % candidates.length]!;
+      assigned.set(node.id, chosen.name);
+      taken.add(chosen.name);
+    }
   }
 
   return assigned;

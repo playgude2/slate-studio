@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   assignNodeFrames,
   charactersToWords,
+  compileIconArt,
   compileIconPath,
   estimateWordTimings,
   fallbackIconPath,
@@ -28,11 +29,11 @@ describe("compileIconPath", () => {
     const path = compileIconPath({
       nodeId: "n1",
       primitives: [
-        { kind: "rect", points: [30, 45, 40, 40] },
-        { kind: "circle", points: [50, 30, 12] },
-        { kind: "line", points: [50, 60, 50, 72] },
-        { kind: "arc", points: [40, 45, 60, 45, -20] },
-        { kind: "polyline", points: [10, 10, 20, 20, 30, 10] },
+        { kind: "rect", points: [30, 45, 40, 40], fill: "none" },
+        { kind: "circle", points: [50, 30, 12], fill: "none" },
+        { kind: "line", points: [50, 60, 50, 72], fill: "none" },
+        { kind: "arc", points: [40, 45, 60, 45, -20], fill: "none" },
+        { kind: "polyline", points: [10, 10, 20, 20, 30, 10], fill: "none" },
       ],
     });
 
@@ -49,11 +50,11 @@ describe("compileIconPath", () => {
     const path = compileIconPath({
       nodeId: "n1",
       primitives: [
-        { kind: "circle", points: [50, 50] }, // too few points
-        { kind: "rect", points: [1, 2, 3] }, // too few points
-        { kind: "line", points: [0, 0, Number.NaN, 10] }, // non-finite
-        { kind: "polyline", points: [1, 2, 3] }, // odd count
-        { kind: "line", points: [10, 10, 90, 90] }, // the only valid one
+        { kind: "circle", points: [50, 50], fill: "none" }, // too few points
+        { kind: "rect", points: [1, 2, 3], fill: "none" }, // too few points
+        { kind: "line", points: [0, 0, Number.NaN, 10], fill: "none" }, // non-finite
+        { kind: "polyline", points: [1, 2, 3], fill: "none" }, // odd count
+        { kind: "line", points: [10, 10, 90, 90], fill: "none" }, // the only valid one
       ],
     });
 
@@ -62,7 +63,7 @@ describe("compileIconPath", () => {
 
   it("returns null when nothing survives validation", () => {
     expect(
-      compileIconPath({ nodeId: "n", primitives: [{ kind: "circle", points: [] }] }),
+      compileIconPath({ nodeId: "n", primitives: [{ kind: "circle", points: [], fill: "none" }] }),
     ).toBeNull();
   });
 
@@ -70,8 +71,8 @@ describe("compileIconPath", () => {
     const path = compileIconPath({
       nodeId: "n1",
       primitives: [
-        { kind: "rect", points: [90, 90, 500, 500] },
-        { kind: "line", points: [-50, -50, 200, 200] },
+        { kind: "rect", points: [90, 90, 500, 500], fill: "none" },
+        { kind: "line", points: [-50, -50, 200, 200], fill: "none" },
       ],
     })!;
 
@@ -104,7 +105,7 @@ describe("fallbackIconPath", () => {
     ];
     // Agent C only produced a glyph for "a", and a broken one at that.
     const resolved = resolveIconPaths(nodes, [
-      { nodeId: "a", primitives: [{ kind: "circle", points: [50, 50, 30] }] },
+      { nodeId: "a", primitives: [{ kind: "circle", points: [50, 50, 30], fill: "none" }] },
     ]);
 
     expect(resolved.get("a")).toContain("a 30 30");
@@ -465,19 +466,19 @@ describe("assignSceneDoodles", () => {
       label: w,
     }));
 
-    const assigned = assignSceneDoodles(nodes);
+    const assigned = assignSceneDoodles(nodes, { fillGaps: true });
     expect(assigned.size).toBe(5);
     expect(new Set(assigned.values()).size).toBe(5);
   });
 
-  it("leaves no node without artwork, so a scene never mixes styles", () => {
+  it("fills every gap when nothing else can draw (offline path)", () => {
     const nodes = ["zblorg", "quixotic", "flumox"].map((w, i) => ({
       id: `n${i}`,
       iconPrompt: w,
       label: w,
     }));
 
-    const assigned = assignSceneDoodles(nodes);
+    const assigned = assignSceneDoodles(nodes, { fillGaps: true });
     for (const node of nodes) {
       expect(assigned.get(node.id)).toBeTruthy();
     }
@@ -495,5 +496,71 @@ describe("assignSceneDoodles", () => {
   it("is deterministic", () => {
     const nodes = [{ id: "x", iconPrompt: "unmappable", label: "Thing" }];
     expect(assignSceneDoodles(nodes)).toEqual(assignSceneDoodles(nodes));
+  });
+});
+
+// =============================================================================
+// Generated colour art
+// =============================================================================
+
+describe("compileIconArt", () => {
+  it("keeps shapes separate so each can carry its own fill", () => {
+    const art = compileIconArt({
+      nodeId: "n1",
+      primitives: [
+        { kind: "rect", points: [30, 40, 40, 45], fill: "blue" },
+        { kind: "circle", points: [50, 30, 12], fill: "yellow" },
+      ],
+    })!;
+
+    // compileIconPath flattens to one stroke; art must not, or every shape
+    // would share a single colour.
+    expect(art).toHaveLength(2);
+    expect(art[0]!.fill).not.toBe(art[1]!.fill);
+    expect(art[0]!.fill).toMatch(/^#/);
+  });
+
+  it("refuses to fill open shapes, which would render as wedges", () => {
+    const art = compileIconArt({
+      nodeId: "n1",
+      primitives: [
+        { kind: "line", points: [10, 10, 90, 90], fill: "green" },
+        { kind: "arc", points: [10, 50, 90, 50, 20], fill: "red" },
+      ],
+    })!;
+
+    expect(art.every((s) => s.fill === "none")).toBe(true);
+  });
+
+  it("drops malformed primitives but keeps the rest", () => {
+    const art = compileIconArt({
+      nodeId: "n1",
+      primitives: [
+        { kind: "circle", points: [50, 50], fill: "blue" }, // too few points
+        { kind: "rect", points: [10, 10, 30, 30], fill: "green" },
+      ],
+    })!;
+
+    expect(art).toHaveLength(1);
+  });
+
+  it("returns null when nothing survives", () => {
+    expect(
+      compileIconArt({ nodeId: "n", primitives: [{ kind: "circle", points: [], fill: "blue" }] }),
+    ).toBeNull();
+  });
+});
+
+describe("assignSceneDoodles gap policy", () => {
+  it("leaves unmatched nodes alone by default, so agent art is not overridden", () => {
+    // The regression this guards: a hash-picked spare icon replaced art the
+    // Asset Designer had drawn for the concept, so "Your Phone" showed a book.
+    const assigned = assignSceneDoodles([
+      { id: "known", iconPrompt: "padlock", label: "Secure" },
+      { id: "novel", iconPrompt: "pair of scissors", label: "Snip" },
+    ]);
+
+    expect(assigned.get("known")).toBe("lock");
+    expect(assigned.has("novel")).toBe(false);
   });
 });

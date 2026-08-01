@@ -1,6 +1,6 @@
-import { GLYPH_LIBRARY, ICON_VIEWBOX } from "@slate/engine";
+import { GLYPH_LIBRARY, ICON_VIEWBOX, PALETTE, type IconShape } from "@slate/engine";
 
-import type { IconPrimitive, IconSpec } from "./schemas";
+import type { IconFill, IconPrimitive, IconSpec } from "./schemas";
 
 /**
  * Compiles the agent's geometric DSL into a single SVG path, and provides a
@@ -101,6 +101,62 @@ export function compileIconPath(spec: IconSpec): string | null {
     .filter((s): s is string => s !== null);
 
   return segments.length > 0 ? segments.join(" ") : null;
+}
+
+/**
+ * Fill keyword to hex, so the model never has to emit a colour value.
+ *
+ * Restricting it to the product palette is what keeps generated art looking
+ * like it belongs beside the hand-drawn library instead of arriving in whatever
+ * colours the model felt like.
+ */
+const FILL_COLOURS: Record<IconFill, string> = {
+  none: "none",
+  blue: PALETTE.accentBlue,
+  yellow: PALETTE.accentYellow,
+  green: PALETTE.accentGreen,
+  violet: PALETTE.accentViolet,
+  red: PALETTE.accentRed,
+  paper: PALETTE.canvasAlt,
+  ink: PALETTE.ink,
+};
+
+/**
+ * Compiles a spec into filled, individually-coloured shapes.
+ *
+ * Unlike `compileIconPath`, which flattens everything into one stroke, this
+ * keeps each primitive separate so it can carry its own fill — the difference
+ * between a thin wireframe and something that sits next to the colour doodles
+ * without looking out of place.
+ *
+ * Shapes are returned in author order; the renderer paints them back to front.
+ */
+export function compileIconArt(spec: IconSpec): IconShape[] | null {
+  const shapes: IconShape[] = [];
+
+  for (const primitive of spec.primitives.slice(0, 12)) {
+    const d = compilePrimitive(primitive);
+    if (!d) continue;
+
+    // An open stroke cannot be filled sensibly — a filled line reads as a
+    // wedge — so those are forced back to an outline whatever the model asked.
+    const openShape = primitive.kind === "line" || primitive.kind === "arc";
+    const requested = FILL_COLOURS[primitive.fill] ?? "none";
+
+    shapes.push({ d, fill: openShape ? "none" : requested });
+  }
+
+  return shapes.length > 0 ? shapes : null;
+}
+
+/** Resolves art for every node the agent drew, keyed by node id. */
+export function resolveIconArt(specs: readonly IconSpec[]): Map<string, IconShape[]> {
+  const art = new Map<string, IconShape[]>();
+  for (const spec of specs) {
+    const shapes = compileIconArt(spec);
+    if (shapes) art.set(spec.nodeId, shapes);
+  }
+  return art;
 }
 
 // -----------------------------------------------------------------------------

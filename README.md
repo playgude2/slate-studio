@@ -75,7 +75,7 @@ page**, not buried in the server log.
 |---|---|
 | `pnpm dev` | Next.js dev server |
 | `pnpm build` / `pnpm start` | Production build and serve |
-| `pnpm test` | Vitest across all packages (52 tests) |
+| `pnpm test` | Vitest across all packages (62 tests) |
 | `pnpm verify` | Standalone engine integrity runner (no dev deps needed) |
 | `pnpm typecheck` | `tsc --noEmit` across all packages |
 | `pnpm studio` | Remotion Studio on a built-in sample blueprint |
@@ -142,15 +142,29 @@ so no frame is captured before the glyphs exist. A bare `font-family` string
 would silently fall back inside headless Chromium and the MP4 would quietly stop
 matching the site.
 
-### Icon generation
+### Icon generation — two tiers, one style
 
-Agent C does **not** emit SVG path strings — models are unreliable at valid `d`
-attributes. It emits a flat geometric DSL (`circle`, `rect`, `line`, `polyline`,
-`arc` in a 0–100 box) which `icons.ts` compiles into a path. A malformed
-primitive degrades into a dropped shape rather than a broken glyph, and any node
-the model skips falls back to a keyword-matched glyph from `GLYPH_LIBRARY` — so a
-node is never left without art. That same library is what the landing page
-displays.
+Every node gets colour artwork from one of two sources:
+
+1. **The hand-drawn library** (`public/icons`, 16 icons). Claimed only on a
+   confident keyword match, and **at most once per scene** — matching each node
+   independently used to give five "data" nodes five identical documents.
+2. **The Asset Designer draws it.** Everything the library does not cover. The
+   agent does not emit SVG path strings — models are unreliable at valid `d`
+   attributes — but a flat geometric DSL (`circle`, `rect`, `line`, `polyline`,
+   `arc` in a 0–100 box), each primitive carrying a fill from the product
+   palette. `compileIconArt` turns that into filled, black-outlined shapes so
+   generated art sits beside the hand-drawn set without looking foreign. A
+   malformed primitive is dropped rather than breaking the glyph.
+
+Gaps are deliberately **not** back-filled from the library when the agent is
+available: a hash-picked spare icon would silently override art drawn for the
+exact concept, which is how a node labelled "Your Phone" ends up showing a book.
+The offline path has no agent, so it does fill gaps (`fillGaps: true`).
+
+Colour art cannot be stroke-animated — there is no single path to dash — so it
+is revealed by a `clip-path` wipe, which reads as the same "being drawn" gesture
+as the line glyphs.
 
 ### Accounts and storage
 
@@ -218,7 +232,7 @@ One degraded stage never fails the whole job:
 
 ## Testing
 
-52 tests across the engine and agents packages, plus `pnpm verify` as a
+62 tests across the engine and agents packages, plus `pnpm verify` as a
 dependency-free integrity runner.
 
 ```bash
@@ -248,20 +262,26 @@ The build followed a written spec closely; these are the deliberate departures.
    collides **without moving any centre point**. Coordinates are identical either
    way — asserted by a test.
 3. **Hub-and-spoke starts at 12 o'clock** (`- π/2`), matching the spec's own
-   cyclical layout. Due-east placement reads as accidental on a 16:9 canvas.
-4. **Per-scene audio instead of one stitched track.** Each clip mounts in its own
+   cyclical layout, and both radial layouts are **elliptical** rather than
+   `min(w, h) * r`. Once the headline and caption bands are reserved the usable
+   area is much wider than tall, and a circle inscribed in the short side bunches
+   every spoke into the middle third.
+4. **`computeAdaptive` reserves a safe area** (`SAFE_AREA`) at the top and bottom
+   so the diagram never lands under the scene headline or behind the captions.
+   `compute()` itself still defaults to zero insets and is unchanged.
+5. **Per-scene audio instead of one stitched track.** Each clip mounts in its own
    Remotion `<Sequence>`; concatenating MP3 frames by hand drifts and breaks
    seeking.
-5. **Frame numbers are derived from TTS alignment, not requested from the LLM.**
-6. **Icons are a geometric DSL, not a fine-tuned image model.** The spec suggests
+6. **Frame numbers are derived from TTS alignment, not requested from the LLM.**
+7. **Icons are a geometric DSL, not a fine-tuned image model.** The spec suggests
    a Flux/SDXL LoRA; that needs GPU infrastructure and yields raster art that
-   cannot be stroke-animated.
-7. **`LINEAR_TIMELINE` keeps the spec's `padding = 150`.** At 1920 px that leaves
+   cannot be revealed shape by shape.
+8. **`LINEAR_TIMELINE` keeps the spec's `padding = 150`.** At 1920 px that leaves
    the outer cards ~24 px from the frame edge — inside the canvas, and it reads
    as a deliberate bleed. One line in `layout.ts` if you want more margin.
-8. **The Neo-Brutalist design system was replaced** with the current soft
+9. **The Neo-Brutalist design system was replaced** with the current soft
    hand-drawn one, applied to both the web app and the video canvas.
-9. **TypeScript pinned to 5.9.3** rather than 7.x, for guaranteed
+10. **TypeScript pinned to 5.9.3** rather than 7.x, for guaranteed
    Remotion/Next/Vitest compatibility. A one-line bump.
 
 ## Known limitations

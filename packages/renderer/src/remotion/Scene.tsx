@@ -4,7 +4,7 @@ import { AbsoluteFill, Audio, Easing, interpolate, useCurrentFrame } from "remot
 import { DISPLAY_FONT } from "../fonts";
 import { Captions } from "./Captions";
 import { Connection } from "./Connection";
-import { DoodleNode } from "./DoodleNode";
+import { DoodleNode, hasColourArt } from "./DoodleNode";
 import { NodeCard } from "./NodeCard";
 
 export interface SceneProps {
@@ -29,10 +29,11 @@ export function Scene({
 
   const nodeById = new Map(scene.nodes.map((node) => [node.id, node]));
 
-  // Nodes with colour artwork are drawn in the HTML layer; the rest keep the
-  // stroke-animated line-glyph card.
-  const doodleNodes = scene.nodes.filter((node) => node.iconDoodle);
-  const glyphNodes = scene.nodes.filter((node) => !node.iconDoodle);
+  // Colour art — library file or agent-drawn shapes — renders in the HTML
+  // layer. Only nodes with neither fall back to the stroke-animated line card,
+  // which in practice means the agent returned nothing usable for them.
+  const doodleNodes = scene.nodes.filter(hasColourArt);
+  const glyphNodes = scene.nodes.filter((node) => !hasColourArt(node));
 
   const headline = scene.headline || title;
   const headlineIn = interpolate(frame, [0, 14], [0, 1], {
